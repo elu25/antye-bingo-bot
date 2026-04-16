@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>WIN BINGO - Firebase Multiplayer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background: linear-gradient(135deg, #0a0f1e 0%, #0c1222 100%);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            padding: 15px;
+            color: white;
+        }
+        .container { max-width: 550px; margin: 0 auto; }
+        .header h1 { text-align: center; font-size: 1.5rem; background: linear-gradient(135deg, #FFD700, #FF8C00); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 15px; }
+        
+        .game-info { display: flex; justify-content: space-between; background: rgba(0,0,0,0.5); border-radius: 15px; padding: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .info-item { text-align: center; flex: 1; }
+        .info-label { font-size: 0.6rem; color: #aaa; }
+        .info-value { font-size: 1rem; font-weight: bold; color: #FFD700; }
+        
+        .derash-section { background: linear-gradient(135deg, #1a1a3e, #0f0f2a); border-radius: 20px; padding: 15px; margin-bottom: 15px; text-align: center; border: 2px solid #FFD700; }
+        .derash-amount { font-size: 2rem; font-weight: bold; color: #FFD700; }
+        
+        .players-list { background: rgba(0,0,0,0.5); border-radius: 15px; padding: 10px; margin-bottom: 15px; text-align: center; }
+        .players-count { font-size: 1.2rem; font-weight: bold; color: #FFD700; }
+        
+        .room-control { display: flex; gap: 10px; margin-bottom: 15px; }
+        .room-btn { flex: 1; background: #2c2c54; border: none; padding: 10px; border-radius: 25px; color: white; font-weight: bold; cursor: pointer; }
+        .room-btn.primary { background: #e67e22; }
+        .room-input { flex: 2; background: #1e1e3a; border: 1px solid #FFD700; padding: 10px; border-radius: 25px; color: white; text-align: center; }
+        
+        .bingo-card { background: #0f0f23; border-radius: 20px; padding: 15px; margin-bottom: 15px; }
+        .bingo-header { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; margin-bottom: 10px; }
+        .bingo-letter { font-size: 1rem; font-weight: bold; color: #FFD700; }
+        .bingo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+        .bingo-cell {
+            aspect-ratio: 1; background: linear-gradient(145deg, #1e1e3a, #16162e); border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem;
+            border: 1px solid rgba(255,215,0,0.2);
+        }
+        .bingo-cell.marked { background: linear-gradient(145deg, #2e7d32, #1b5e20); border: 2px solid #FFD700; transform: scale(0.95); }
+        .bingo-cell.free { background: linear-gradient(145deg, #FFD700, #FFA500); color: #1a1a2e; }
+        
+        .selected-section { background: linear-gradient(135deg, #1a1a3e, #0f0f2a); border-radius: 15px; padding: 10px; margin-bottom: 15px; text-align: center; }
+        .selected-number { font-size: 1.5rem; font-weight: bold; color: #FFD700; }
+        
+        .number-grid-section { background: #0f0f23; border-radius: 15px; padding: 10px; margin-bottom: 15px; max-height: 300px; overflow-y: auto; }
+        .number-grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; }
+        .grid-number {
+            aspect-ratio: 1; background: #1e1e3a; border-radius: 6px; display: flex; align-items: center;
+            justify-content: center; font-size: 0.55rem; font-weight: bold; border: 1px solid rgba(255,215,0,0.2);
+            cursor: pointer;
+        }
+        .grid-number.selected { background: #2e7d32; border: 2px solid #FFD700; }
+        .grid-number.called { background: #e67e22; opacity: 0.8; text-decoration: line-through; }
+        
+        .called-section { background: rgba(0,0,0,0.5); border-radius: 15px; padding: 10px; margin-bottom: 15px; }
+        .called-numbers { display: flex; flex-wrap: wrap; gap: 8px; max-height: 60px; overflow-y: auto; }
+        .called-chip { background: #2c2c54; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; }
+        
+        .automatic-section { background: linear-gradient(135deg, #1a1a3e, #0f0f2a); border-radius: 15px; padding: 15px; text-align: center; margin-bottom: 15px; border: 1px solid #e67e22; }
+        .timer { font-size: 2.5rem; font-weight: bold; color: #FFD700; }
+        
+        .winner-announcement { background: linear-gradient(135deg, #2e7d32, #1b5e20); border-radius: 20px; padding: 20px; text-align: center; margin-bottom: 15px; border: 2px solid #FFD700; }
+        
+        .bottom-buttons { display: flex; gap: 10px; margin-top: 15px; }
+        .action-btn { flex: 1; background: #2c2c54; border: none; padding: 12px; border-radius: 30px; color: white; font-weight: bold; cursor: pointer; }
+        .action-btn.primary { background: #e67e22; }
+        .action-btn.danger { background: #c0392b; }
+        
+        .sync-status { text-align: center; font-size: 0.7rem; color: #aaa; margin-top: 10px; padding: 5px; background: rgba(0,0,0,0.3); border-radius: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>🎰 WIN BINGO - FIREBASE 🎰</h1></div>
+
+    <div class="derash-section">
+        <div class="derash-title">💎 ዴራሽ ሽልማት</div>
+        <div class="derash-amount" id="derashAmount">0</div>
+    </div>
+
+    <div class="players-list">
+        <div>👥 በጨዋታ ላይ ያሉ ተጫዋቾች</div>
+        <div class="players-count" id="onlinePlayers">1</div>
+    </div>
+
+    <div class="room-control">
+        <input type="text" class="room-input" id="roomCode" placeholder="Game Code">
+        <button class="room-btn" id="joinBtn">🔗 JOIN</button>
+        <button class="room-btn primary" id="createBtn">✨ CREATE</button>
+    </div>
+
+    <div class="game-info">
+        <div class="info-item"><div class="info-label">🎮 ጨዋታ መታወቂያ</div><div class="info-value" id="gameId">—</div></div>
+        <div class="info-item"><div class="info-label">💰 ውርርድ</div><div class="info-value" id="betAmount">10</div></div>
+        <div class="info-item"><div class="info-label">🎯 የተወሰዱ</div><div class="info-value" id="calledCount">0</div></div>
+    </div>
+
+    <div class="bingo-card">
+        <div class="bingo-header"><div class="bingo-letter">ቢ</div><div class="bingo-letter">አይ</div><div class="bingo-letter">ኤን</div><div class="bingo-letter">ጂ</div><div class="bingo-letter">ኦ</div></div>
+        <div class="bingo-grid" id="bingoGrid"></div>
+    </div>
+
+    <div class="selected-section">
+        <div class="selected-label">🎯 የመረጡት ቁጥር</div>
+        <div class="selected-number" id="selectedNumber">—</div>
+        <div class="selected-label">ቁጥር ለመምረጥ ከታች ያለውን ሰንጠረዥ ይጫኑ</div>
+    </div>
+
+    <div class="number-grid-section">
+        <div class="grid-title">🔢 የቁጥሮች ሰንጠረዥ (1-600)</div>
+        <div class="number-grid" id="numberGrid"></div>
+    </div>
+
+    <div class="called-section">
+        <div class="called-title">📢 የተወሰዱ ቁጥሮች</div>
+        <div class="called-numbers" id="calledNumbers"></div>
+    </div>
+
+    <div class="automatic-section">
+        <div class="timer" id="timer">5</div>
+        <div class="status-text" id="statusText">ጨዋታ ይፍጠሩ ወይም ይቀላቀሉ</div>
+    </div>
+
+    <div id="winnerAnnouncement" style="display: none;">
+        <div class="winner-announcement">
+            <div class="winner-title">🏆 ቢንጎ! አሸንፈሃል! 🏆</div>
+            <div id="nextGameTimer"></div>
+        </div>
+    </div>
+
+    <div class="bottom-buttons">
+        <button class="action-btn danger" id="leaveBtn">🚪 ውጣ</button>
+        <button class="action-btn" id="refreshBtn">🔄 አድስ</button>
+        <button class="action-btn primary" id="autoBtn">⚡ አውቶማቲክ</button>
+    </div>
+    
+    <div class="sync-status" id="syncStatus">🔄 ከFirebase ጋር እየተመሳሰለ ነው...</div>
+</div>
+
+<script type="module">
+    import { db, auth, ref, set, onValue, update, onDisconnect, get, signInAnonymously } from './firebase-config.js';
+    
+    let userId = null;
+    let gameId = null;
+    let gameRef = null;
+    let isHost = false;
+    let selectedNumber = null;
+    let calledNumbers = [];
+    let derash = 0;
+    let gameRunning = false;
+    let winnerDeclared = false;
+    let timer = 5;
+    let timerInterval = null;
+    let currentStake = 10;
+    
+    let bingoCard = { B: [], I: [], N: [], G: [], O: [] };
+    let markedCells = { B: [], I: [], N: [], G: [], O: [] };
+    
+    class SeededRandom {
+        constructor(seed) { this.seed = seed; }
+        next() { this.seed = (this.seed * 9301 + 49297) % 233280; return this.seed / 233280; }
+    }
+    
+    function generateCard(seed) {
+        const rng = new SeededRandom(seed);
+        const ranges = { B: { min: 1, max: 15, count: 5 }, I: { min: 16, max: 30, count: 5 }, N: { min: 31, max: 45, count: 4 }, G: { min: 46, max: 60, count: 5 }, O: { min: 61, max: 75, count: 5 } };
+        
+        function getRandomNumbers(min, max, count) {
+            const numbers = []; const total = max - min + 1; const used = new Array(total).fill(false);
+            for (let i = 0; i < count; i++) {
+                let index; do { index = Math.floor(rng.next() * total); } while (used[index]);
+                used[index] = true; numbers.push(min + index);
+            }
+            return numbers.sort((a, b) => a - b);
+        }
+        return { B: getRandomNumbers(ranges.B.min, ranges.B.max, ranges.B.count), I: getRandomNumbers(ranges.I.min, ranges.I.max, ranges.I.count), N: getRandomNumbers(ranges.N.min, ranges.N.max, ranges.N.count), G: getRandomNumbers(ranges.G.min, ranges.G.max, ranges.G.count), O: getRandomNumbers(ranges.O.min, ranges.O.max, ranges.O.count) };
+    }
+    
+    function initMarked() { return { B: [false,false,false,false,false], I: [false,false,false,false,false], N: [false,false,false,false,false], G: [false,false,false,false,false], O: [false,false,false,false,false] }; }
+    
+    function renderBingoCard() {
+        const grid = document.getElementById('bingoGrid');
+        grid.innerHTML = '';
+        for (let row = 0; row < 5; row++) {
+            for (let col of ['B', 'I', 'N', 'G', 'O']) {
+                const cell = document.createElement('div'); cell.className = 'bingo-cell';
+                if (col === 'N' && row === 2) { cell.innerText = '⭐'; cell.classList.add('free'); cell.classList.add('marked'); }
+                else { const value = bingoCard[col][row]; cell.innerText = value; if (markedCells[col][row]) cell.classList.add('marked'); }
+                grid.appendChild(cell);
+            }
+        }
+    }
+    
+    function markNumberOnCard(number) {
+        let marked = false;
+        let column = null;
+        if (number >= 1 && number <= 15) column = 'B';
+        else if (number >= 16 && number <= 30) column = 'I';
+        else if (number >= 31 && number <= 45) column = 'N';
+        else if (number >= 46 && number <= 60) column = 'G';
+        else if (number >= 61 && number <= 75) column = 'O';
+        else return false;
+        
+        const colArray = bingoCard[column];
+        for (let i = 0; i < colArray.length; i++) {
+            if (colArray[i] === number && !markedCells[column][i]) {
+                markedCells[column][i] = true;
+                marked = true;
+                break;
+            }
+        }
+        if (marked) { renderBingoCard(); checkLocalBingo(); }
+        return marked;
+    }
+    
+    function checkLocalBingo() {
+        for (let row = 0; row < 5; row++) {
+            let rowComplete = true;
+            for (let col of ['B', 'I', 'N', 'G', 'O']) {
+                if (col === 'N' && row === 2) continue;
+                if (!markedCells[col][row]) { rowComplete = false; break; }
+            }
+            if (rowComplete) return true;
+        }
+        for (let col of ['B', 'I', 'N', 'G', 'O']) {
+            let colComplete = true;
+            for (let row = 0; row < 5; row++) {
+                if (col === 'N' && row === 2) continue;
+                if (!markedCells[col][row]) { colComplete = false; break; }
+            }
+            if (colComplete) return true;
+        }
+        return false;
+    }
+    
+    async function createGame() {
+        gameId = 'GAME_' + Math.random().toString(36).substring(2, 10).toUpperCase();
+        document.getElementById('gameId').innerText = gameId;
+        document.getElementById('roomCode').value = gameId;
+        
+        gameRef = ref(db, `games/${gameId}`);
+        
+        const card = generateCard(parseInt(userId.substring(0, 8), 36) || 1);
+        bingoCard = card;
+        markedCells = initMarked();
+        renderBingoCard();
+        
+        const gameData = {
+            host: userId,
+            status: 'waiting',
+            createdAt: Date.now(),
+            calledNumbers: [],
+            derash: 0,
+            currentNumber: null,
+            players: {
+                [userId]: {
+                    name: 'Player_' + userId.substring(0, 6),
+                    card: card,
+                    selectedNumber: null,
+                    hasBingo: false
+                }
+            }
+        };
+        
+        await set(gameRef, gameData);
+        onDisconnect(gameRef).remove();
+        listenForGameUpdates();
+        isHost = true;
+        document.getElementById('syncStatus').innerHTML = '✅ ጨዋታ ተፈጥሯል! መታወቂያ: ' + gameId;
+        document.getElementById('statusText').innerHTML = 'ጨዋታ ተፈጥሯል! ቁጥር ይምረጡ እና አውቶማቲክ ይጫኑ';
+    }
+    
+    async function joinGame() {
+        const joinCode = document.getElementById('roomCode').value.trim().toUpperCase();
+        if (!joinCode) return;
+        
+        gameId = joinCode;
+        gameRef = ref(db, `games/${gameId}`);
+        
+        const snapshot = await get(gameRef);
+        if (!snapshot.exists()) {
+            alert('ጨዋታ አልተገኘም!');
+            return;
+        }
+        
+        const card = generateCard(parseInt(userId.substring(0, 8), 36) || 2);
+        bingoCard = card;
+        markedCells = initMarked();
+        renderBingoCard();
+        
+        const playerRef = ref(db, `games/${gameId}/players/${userId}`);
+        await set(playerRef, {
+            name: 'Player_' + userId.substring(0, 6),
+            card: card,
+            selectedNumber: null,
+            hasBingo: false,
+            joinedAt: Date.now()
+        });
+        
+        document.getElementById('gameId').innerText = gameId;
+        listenForGameUpdates();
+        isHost = false;
+        document.getElementById('syncStatus').innerHTML = '✅ ወደ ጨዋታ ተቀላቅለዋል!';
+        document.getElementById('statusText').innerHTML = 'ቁጥር ይምረጡ!';
+    }
+    
+    function listenForGameUpdates() {
+        onValue(gameRef, (snapshot) => {
+            const data = snapshot.val();
+            if (!data) return;
+            
+            if (data.calledNumbers) {
+                calledNumbers = data.calledNumbers;
+                document.getElementById('calledNumbers').innerHTML = calledNumbers.slice(-10).map(n => `<span class="called-chip">${n}</span>`).join('');
+                document.getElementById('calledCount').innerText = calledNumbers.length;
+            }
+            
+            if (data.derash !== undefined) {
+                derash = data.derash;
+                document.getElementById('derashAmount').innerText = derash;
+            }
+            
+            if (data.players) {
+                const playerCount = Object.keys(data.players).length;
+                document.getElementById('onlinePlayers').innerText = playerCount;
+            }
+            
+            if (data.currentNumber && data.currentNumber !== 'undefined') {
+                document.getElementById('statusText').innerHTML = `🎲 ቁጥር ${data.currentNumber} ተወስዷል! 🎲`;
+                if (data.currentNumber <= 75) {
+                    markNumberOnCard(data.currentNumber);
+                }
+                document.getElementById(`num_${data.currentNumber}`)?.classList.add('called');
+            }
+            
+            if (data.winner && data.winner === userId) {
+                showWinner(data.winAmount);
+            }
+        });
+    }
+    
+    async function drawNumber() {
+        if (!isHost) return;
+        
+        const available = [];
+        for (let i = 1; i <= 600; i++) if (!calledNumbers.includes(i)) available.push(i);
+        if (available.length === 0) return;
+        
+        const number = available[Math.floor(Math.random() * available.length)];
+        
+        await update(gameRef, {
+            currentNumber: number,
+            calledNumbers: [...calledNumbers, number],
+            derash: derash + currentStake
+        });
+    }
+    
+    function showWinner(amount) {
+        if (winnerDeclared) return;
+        winnerDeclared = true;
+        document.getElementById('winnerAnnouncement').style.display = 'block';
+        document.getElementById('statusText').innerHTML = '🏆 ቢንጎ! አሸንፈሃል! 🏆';
+        
+        setTimeout(() => {
+            document.getElementById('winnerAnnouncement').style.display = 'none';
+            winnerDeclared = false;
+        }, 5000);
+    }
+    
+    function generateNumberGrid() {
+        const grid = document.getElementById('numberGrid');
+        grid.innerHTML = '';
+        for (let i = 1; i <= 600; i++) {
+            const numDiv = document.createElement('div');
+            numDiv.className = 'grid-number';
+            numDiv.innerText = i;
+            numDiv.onclick = (function(n) { return function() { selectNumber(n); }; })(i);
+            grid.appendChild(numDiv);
+        }
+    }
+    
+    function selectNumber(num) {
+        selectedNumber = num;
+        document.getElementById('selectedNumber').innerText = num;
+        document.querySelectorAll('.grid-number').forEach(el => el.classList.remove('selected'));
+        document.getElementById(`num_${num}`)?.classList.add('selected');
+        
+        if (gameRef && userId) {
+            update(ref(db, `games/${gameId}/players/${userId}`), { selectedNumber: num });
+        }
+    }
+    
+    function startGame() {
+        if (!selectedNumber) {
+            alert('እባክዎ ቁጥር ይምረጡ!');
+            return;
+        }
+        
+        if (!isHost) {
+            alert('ጨዋታ መጀመር የሚችለው አስተናጋጁ ብቻ ነው!');
+            return;
+        }
+        
+        gameRunning = true;
+        timer = 5;
+        document.getElementById('timer').innerText = timer;
+        document.getElementById('statusText').innerHTML = '⚡ ጨዋታ ተጀምሯል! ⚡';
+        
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timer--;
+            document.getElementById('timer').innerText = timer;
+            if (timer <= 0) {
+                timer = 5;
+                drawNumber();
+            }
+        }, 1000);
+    }
+    
+    function refreshGame() {
+        if (timerInterval) clearInterval(timerInterval);
+        gameRunning = false;
+        winnerDeclared = false;
+        calledNumbers = [];
+        selectedNumber = null;
+        derash = 0;
+        document.getElementById('selectedNumber').innerHTML = '—';
+        document.getElementById('calledCount').innerText = '0';
+        document.getElementById('derashAmount').innerText = '0';
+        document.getElementById('calledNumbers').innerHTML = '';
+        document.getElementById('timer').innerHTML = '5';
+        document.getElementById('winnerAnnouncement').style.display = 'none';
+        document.querySelectorAll('.grid-number').forEach(el => el.classList.remove('called', 'selected'));
+    }
+    
+    // Auth
+    signInAnonymously(auth).then((result) => {
+        userId = result.user.uid;
+        document.getElementById('syncStatus').innerHTML = '✅ ተገናኝቷል! ጨዋታ ይፍጠሩ ወይም ይቀላቀሉ';
+    }).catch((error) => {
+        console.error('Auth error:', error);
+        document.getElementById('syncStatus').innerHTML = '❌ ከFirebase ጋር መገናኘት አልተቻለም';
+    });
+    
+    generateNumberGrid();
+    
+    document.getElementById('createBtn').onclick = createGame;
+    document.getElementById('joinBtn').onclick = joinGame;
+    document.getElementById('autoBtn').onclick = startGame;
+    document.getElementById('refreshBtn').onclick = refreshGame;
+    document.getElementById('leaveBtn').onclick = () => { if (window.Telegram?.WebApp) window.Telegram.WebApp.close(); };
+    
+    if (window.Telegram?.WebApp) {
+        window.Telegram.WebApp.expand();
+        window.Telegram.WebApp.enableClosingConfirmation();
+    }
+</script>
+</body>
+</html>

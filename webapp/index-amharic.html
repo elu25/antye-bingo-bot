@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ዊን ቢንጎ - አማርኛ ቢንጎ ጨዋታ</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #0a0a2a, #1a1a3e);
+            font-family: 'Segoe UI', 'Ethiopia Jiret', 'Nyala', Arial, sans-serif;
+            padding: 20px;
+            color: white;
+            min-height: 100vh;
+        }
+        .container { max-width: 600px; margin: 0 auto; }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, #FFD700, #FF8C00);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .header .amharic {
+            font-size: 1rem;
+            color: #FFD700;
+            margin-top: 5px;
+        }
+        
+        .balance-card {
+            background: rgba(0,0,0,0.5);
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .balance-label { font-size: 0.9rem; color: #aaa; }
+        .balance-amount { font-size: 1.8rem; font-weight: bold; color: #FFD700; }
+        
+        .game-info {
+            background: linear-gradient(135deg, #1a1a3e, #0f0f2a);
+            border-radius: 25px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,215,0,0.3);
+        }
+        .current-number-label { font-size: 0.8rem; color: #aaa; letter-spacing: 2px; }
+        .current-number {
+            font-size: 90px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 0 0 30px rgba(255,215,0,0.5);
+            margin: 10px 0;
+            font-family: monospace;
+        }
+        .draw-count { font-size: 0.8rem; color: #aaa; }
+        
+        .bingo-card {
+            background: #0f0f23;
+            border-radius: 25px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .bingo-header {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .bingo-letter {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #FFD700;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+        .cell {
+            aspect-ratio: 1;
+            background: linear-gradient(145deg, #1e1e3a, #16162e);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255,215,0,0.2);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .cell.marked {
+            background: linear-gradient(145deg, #2e7d32, #1b5e20);
+            border: 2px solid #FFD700;
+            transform: scale(0.97);
+            box-shadow: 0 0 15px rgba(255,215,0,0.3);
+        }
+        .cell.free {
+            background: linear-gradient(145deg, #FFD700, #FFA500);
+            color: #1a1a2e;
+        }
+        
+        button {
+            background: linear-gradient(95deg, #e67e22, #f39c12);
+            border: none;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 10px;
+            transition: all 0.1s;
+        }
+        button:active { transform: scale(0.98); }
+        
+        .bingo-btn {
+            background: linear-gradient(95deg, #e74c3c, #c0392b);
+            font-size: 1.3rem;
+        }
+        
+        .sound-toggle {
+            background: #2c2c54;
+            margin-bottom: 15px;
+        }
+        
+        .drawn-numbers {
+            background: rgba(0,0,0,0.5);
+            border-radius: 15px;
+            padding: 10px;
+            margin-top: 15px;
+            font-size: 0.7rem;
+            max-height: 60px;
+            overflow-y: auto;
+        }
+        
+        .celebrate {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); text-shadow: 0 0 0px #FFD700; }
+            50% { transform: scale(1.1); text-shadow: 0 0 20px #FFD700; }
+            100% { transform: scale(1); text-shadow: 0 0 0px #FFD700; }
+        }
+        .pulse { animation: pulse 0.3s ease; }
+        
+        @keyframes confettiFall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #FFD700;
+            position: fixed;
+            animation: confettiFall 3s ease forwards;
+        }
+        
+        @media (max-width: 500px) {
+            .cell { font-size: 0.7rem; }
+            .current-number { font-size: 60px; }
+            .header h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🎰 ዊን ቢንጎ 🎰</h1>
+        <div class="amharic">WIN BINGO - የኢትዮጵያ ቢንጎ ጨዋታ</div>
+    </div>
+    
+    <div class="balance-card">
+        <span class="balance-label">💰 ቀሪ ሒሳብ</span>
+        <span class="balance-amount" id="balance">0</span>
+    </div>
+    
+    <div class="game-info">
+        <div class="current-number-label">🎯 የአሁኑ ቁጥር</div>
+        <div class="current-number" id="currentNumber">—</div>
+        <div class="draw-count">📊 የተወሰዱ ቁጥሮች: <span id="drawCount">0</span>/75</div>
+    </div>
+    
+    <div class="bingo-card">
+        <div class="bingo-header">
+            <div class="bingo-letter">ቢ</div>
+            <div class="bingo-letter">አይ</div>
+            <div class="bingo-letter">ኤን</div>
+            <div class="bingo-letter">ጂ</div>
+            <div class="bingo-letter">ኦ</div>
+        </div>
+        <div class="grid" id="bingoGrid"></div>
+    </div>
+    
+    <button class="sound-toggle" id="soundToggleBtn">🔊 ድምጽ አንቃ (Amharic Voice ON)</button>
+    <button id="drawBtn">🎲 ቁጥር ይሳሉ 🎲</button>
+    <button id="bingoBtn" class="bingo-btn">🏆 ቢንጎ! አሸንፌያለሁ 🏆</button>
+    
+    <div class="drawn-numbers" id="drawnList">
+        📜 የተወሰዱ ቁጥሮች እዚህ ይታያሉ...
+    </div>
+</div>
+
+<script src="amharic-sounds.js"></script>
+<script>
+    let amharicAnnouncer = null;
+    let soundEnabled = true;
+    let card = [];
+    let marked = [];
+    let drawnNumbers = [];
+    let betAmount = 10;
+    let balance = 100;
+    let gameActive = true;
+    
+    // Initialize Amharic announcer
+    try {
+        amharicAnnouncer = new AmharicBingoAnnouncer();
+        setTimeout(() => {
+            if (amharicAnnouncer && soundEnabled) {
+                amharicAnnouncer.announceGameStart();
+                amharicAnnouncer.announceGoodLuck();
+            }
+        }, 1000);
+    } catch(e) {
+        console.log('Amharic sounds not available');
+    }
+    
+    // Get data from URL
+    const urlParams = new URLSearchParams(location.search);
+    const data = urlParams.get('data');
+    if(data) {
+        try {
+            const d = JSON.parse(decodeURIComponent(data));
+            betAmount = d.bet || 10;
+            balance = d.balance || 100;
+            document.getElementById('balance').innerText = balance;
+        } catch(e) {}
+    }
+    
+    // Generate bingo card
+    function generateCard() {
+        const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+        const newCard = Array(5).fill().map(() => Array(5).fill(0));
+        for(let c=0;c<5;c++) {
+            let nums = [];
+            while(nums.length<5) {
+                let n = Math.floor(Math.random()*(ranges[c][1]-ranges[c][0]+1))+ranges[c][0];
+                if(!nums.includes(n)) nums.push(n);
+            }
+            for(let r=0;r<5;r++) newCard[r][c] = nums[r];
+        }
+        newCard[2][2] = 'FREE';
+        return newCard;
+    }
+    
+    function initMarked() {
+        const m = Array(5).fill().map(()=>Array(5).fill(false));
+        m[2][2] = true;
+        return m;
+    }
+    
+    function renderCard() {
+        const grid = document.getElementById('bingoGrid');
+        grid.innerHTML = '';
+        for(let r=0;r<5;r++) {
+            for(let c=0;c<5;c++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                let val = card[r][c];
+                if(val === 'FREE') {
+                    cell.innerText = '⭐';
+                    cell.classList.add('free');
+                } else {
+                    cell.innerText = val;
+                }
+                if(marked[r][c]) cell.classList.add('marked');
+                grid.appendChild(cell);
+            }
+        }
+    }
+    
+    function markNumber(num) {
+        let markedAny = false;
+        for(let r=0;r<5;r++) {
+            for(let c=0;c<5;c++) {
+                if(card[r][c] === num && !marked[r][c]) {
+                    marked[r][c] = true;
+                    markedAny = true;
+                }
+            }
+        }
+        if(markedAny) {
+            renderCard();
+            checkForBingo();
+        }
+        return markedAny;
+    }
+    
+    function checkForBingo() {
+        // Check rows
+        for(let r=0;r<5;r++) {
+            let win=true;
+            for(let c=0;c<5;c++) if(!marked[r][c]) {win=false;break;}
+            if(win) return true;
+        }
+        // Check columns
+        for(let c=0;c<5;c++) {
+            let win=true;
+            for(let r=0;r<5;r++) if(!marked[r][c]) {win=false;break;}
+            if(win) return true;
+        }
+        // Check diagonals
+        let d1=true,d2=true;
+        for(let i=0;i<5;i++) {
+            if(!marked[i][i]) d1=false;
+            if(!marked[i][4-i]) d2=false;
+        }
+        return d1||d2;
+    }
+    
+    function showConfetti() {
+        for(let i=0;i<100;i++) {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random() * 100 + '%';
+            confetti.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+            confetti.style.width = Math.random() * 10 + 5 + 'px';
+            confetti.style.height = confetti.style.width;
+            document.body.appendChild(confetti);
+            setTimeout(() => confetti.remove(), 3000);
+        }
+    }
+    
+    function claimBingo() {
+        if(checkForBingo()) {
+            const winAmount = betAmount * 2;
+            balance += winAmount;
+            document.getElementById('balance').innerText = balance;
+            
+            // Amharic celebration
+            if(amharicAnnouncer && soundEnabled) {
+                amharicAnnouncer.announceBingo();
+                amharicAnnouncer.announceWin(winAmount);
+                amharicAnnouncer.celebrateBingo();
+            }
+            
+            showConfetti();
+            
+            const messageDiv = document.getElementById('drawnList');
+            messageDiv.innerHTML = `🏆🎉 ቢንጎ! ${winAmount} ክሬዲት አሸንፈሃል! 🎉🏆`;
+            messageDiv.style.background = 'rgba(46,125,50,0.5)';
+            messageDiv.style.color = '#FFD700';
+            
+            // Reset game after win
+            setTimeout(() => {
+                card = generateCard();
+                marked = initMarked();
+                drawnNumbers = [];
+                renderCard();
+                document.getElementById('drawCount').innerText = '0';
+                document.getElementById('currentNumber').innerText = '—';
+                document.getElementById('drawnList').innerHTML = '📜 አዲስ ጨዋታ ተጀምሯል! መልካም እድል!';
+                messageDiv.style.background = 'rgba(0,0,0,0.5)';
+                
+                if(amharicAnnouncer && soundEnabled) {
+                    amharicAnnouncer.announceGameStart();
+                }
+            }, 5000);
+        } else {
+            const messageDiv = document.getElementById('drawnList');
+            messageDiv.innerHTML = '❌ ቢንጎ የለም! ቁጥሮችን መሳል ቀጥል!';
+            messageDiv.style.background = 'rgba(211,47,47,0.3)';
+            setTimeout(() => {
+                if(messageDiv.innerHTML.includes('ቢንጎ የለም')) {
+                    messageDiv.innerHTML = '📜 ቁጥሮች እዚህ ይታያሉ...';
+                    messageDiv.style.background = 'rgba(0,0,0,0.5)';
+                }
+            }, 2000);
+            
+            if(amharicAnnouncer && soundEnabled) {
+                amharicAnnouncer.speak('እባክህ ቀጥል', 0.8);
+            }
+        }
+    }
+    
+    function drawNumber() {
+        if(!gameActive) return;
+        
+        const available = [];
+        for(let i=1;i<=75;i++) {
+            if(!drawnNumbers.includes(i)) available.push(i);
+        }
+        
+        if(available.length === 0) {
+            document.getElementById('drawnList').innerHTML = '❌ ጨዋታ አልቋል! አዲስ ጨዋታ ይጀምሩ!';
+            gameActive = false;
+            return;
+        }
+        
+        const num = available[Math.floor(Math.random() * available.length)];
+        drawnNumbers.push(num);
+        
+        // Animate number
+        const numDiv = document.getElementById('currentNumber');
+        numDiv.innerText = num;
+        numDiv.classList.add('pulse');
+        setTimeout(() => numDiv.classList.remove('pulse'), 300);
+        
+        document.getElementById('drawCount').innerText = drawnNumbers.length;
+        document.getElementById('drawnList').innerHTML = `📜 የተወሰዱ: ${drawnNumbers.slice(-15).join(', ')}`;
+        
+        // Amharic announcement for the number
+        if(amharicAnnouncer && soundEnabled) {
+            amharicAnnouncer.announceNumber(num);
+        }
+        
+        markNumber(num);
+    }
+    
+    // Sound toggle
+    document.getElementById('soundToggleBtn').onclick = () => {
+        soundEnabled = !soundEnabled;
+        const btn = document.getElementById('soundToggleBtn');
+        if(soundEnabled) {
+            btn.innerHTML = '🔊 ድምጽ አንቃ (Amharic Voice ON)';
+            if(amharicAnnouncer) amharicAnnouncer.speak('ድምጽ በርቷል', 0.9);
+        } else {
+            btn.innerHTML = '🔇 ድምጽ አጥፋ (Amharic Voice OFF)';
+            if(amharicAnnouncer) amharicAnnouncer.synth.cancel();
+        }
+    };
+    
+    // Initialize game
+    card = generateCard();
+    marked = initMarked();
+    renderCard();
+    
+    document.getElementById('drawBtn').onclick = drawNumber;
+    document.getElementById('bingoBtn').onclick = claimBingo;
+    
+    // Initial Amharic welcome
+    setTimeout(() => {
+        if(amharicAnnouncer && soundEnabled) {
+            amharicAnnouncer.speak('እንኳን ደህና መጣህ ወደ ዊን ቢንጎ', 0.9);
+        }
+    }, 2000);
+</script>
+</body>
+</html>

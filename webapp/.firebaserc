@@ -1,0 +1,19 @@
+
+{
+  "projects": {
+    "default": "win-bingo-e8567"
+  },
+  "targets": {
+    "win-bingo-e8567": {
+      "hosting": {
+        "win-bingo-e8567": [
+          "."
+        ]
+      }
+    }
+  },
+  "ignore": [
+    "node_modules/**",
+    ".git/**"
+  ]
+}

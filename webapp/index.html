@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ANTYE BINGO - Real Profitable Game</title>
+    <style>
+        :root {
+            --gold: #FFD700;
+            --gold-glow: rgba(255,215,0,0.4);
+            --emerald: #2ecc71;
+            --accent: #e67e22;
+            --dark: #0a0e17;
+            --red: #e74c3c;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1a1f35 0%, var(--dark) 100%);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            color: white;
+            margin: 0;
+            padding: 15px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container { width: 100%; max-width: 450px; }
+
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h1 { 
+            font-size: 2rem; margin: 0;
+            background: linear-gradient(135deg, #fff, var(--gold));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .subtitle { color: var(--gold); letter-spacing: 3px; font-size: 0.7rem; }
+
+        .stats { display: flex; gap: 12px; margin-bottom: 20px; }
+        .stat-card { 
+            flex: 1; background: rgba(255,255,255,0.05); padding: 12px;
+            border-radius: 20px; border: 1px solid rgba(255,215,0,0.2);
+            text-align: center;
+        }
+        .stat-label { font-size: 0.65rem; opacity: 0.7; }
+        .stat-amount { color: var(--gold); font-weight: bold; font-size: 1.3rem; }
+
+        .prize-pool {
+            background: linear-gradient(135deg, rgba(230,126,34,0.2), rgba(0,0,0,0.4));
+            border-radius: 20px; padding: 12px;
+            text-align: center; margin: 15px 0;
+            border: 1px solid var(--accent);
+        }
+        .prize-amount { color: var(--emerald); font-size: 1.5rem; font-weight: bold; }
+
+        .profit-display {
+            background: rgba(0,0,0,0.5);
+            border-radius: 15px;
+            padding: 8px;
+            margin-top: 8px;
+            font-size: 0.7rem;
+            color: var(--gold);
+        }
+
+        .timer-section { text-align: center; margin-bottom: 15px; }
+        .timer { font-size: 2rem; font-weight: bold; color: var(--gold); background: rgba(0,0,0,0.5); display: inline-block; padding: 5px 25px; border-radius: 50px; }
+
+        .selection-section {
+            background: rgba(0,0,0,0.5); border-radius: 25px; padding: 20px; margin-bottom: 20px;
+        }
+        .selection-title { text-align: center; font-size: 1rem; margin-bottom: 15px; color: var(--gold); font-weight: bold; }
+        .number-selector { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-height: 320px; overflow-y: auto; padding: 10px; }
+        .num-option {
+            width: 48px; height: 48px; background: linear-gradient(145deg, #1e1e3a, #16162e);
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            font-size: 0.85rem; font-weight: bold; cursor: pointer; border: 1px solid rgba(255,215,0,0.2);
+        }
+        .num-option:hover { transform: scale(1.05); background: var(--accent); }
+        .num-option.selected { background: linear-gradient(145deg, var(--emerald), #1b5e20); border: 2px solid var(--gold); transform: scale(1.05); }
+        .confirm-btn {
+            background: linear-gradient(95deg, var(--emerald), #27ae60); border: none; padding: 14px;
+            font-size: 1rem; font-weight: bold; border-radius: 50px; color: white; cursor: pointer;
+            width: 100%; margin-top: 15px;
+        }
+
+        .game-area { display: none; }
+
+        .ball-display {
+            background: radial-gradient(circle at 30% 30%, #fff, var(--gold), #b45f1b);
+            width: 130px; height: 130px; border-radius: 50%; margin: 20px auto;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 30px var(--gold-glow);
+            border: 3px solid #fff;
+            animation: float 2s ease-in-out infinite;
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .ball-inner {
+            background: white; width: 80px; height: 80px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.2rem; font-weight: 900; color: #333;
+        }
+
+        .current-called { text-align: center; margin: 10px 0; }
+        .current-called span {
+            background: linear-gradient(135deg, rgba(0,0,0,0.7), rgba(0,0,0,0.5));
+            padding: 10px 25px; border-radius: 50px; font-weight: bold; font-size: 1.3rem;
+            color: var(--gold); display: inline-block;
+        }
+
+        .grid-header { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; font-weight: bold; color: var(--gold); margin-bottom: 10px; font-size: 1.1rem; }
+        .bingo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .cell {
+            aspect-ratio: 1; background: linear-gradient(145deg, #1e1e3a, #16162e);
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; transition: all 0.2s; border: 1px solid rgba(255,215,0,0.15);
+            font-size: 0.85rem;
+        }
+        .cell.marked { background: linear-gradient(145deg, var(--emerald), #1b5e20); color: white; box-shadow: 0 0 15px rgba(46,204,113,0.4); border: none; transform: scale(0.98); }
+        .cell.free { background: linear-gradient(145deg, var(--gold), #b45f1b); color: var(--dark); }
+
+        .called-section { margin-top: 15px; background: rgba(0,0,0,0.3); border-radius: 20px; padding: 12px; }
+        .called-title { font-size: 0.7rem; color: #aaa; margin-bottom: 8px; }
+        .called-numbers { display: flex; flex-wrap: wrap; gap: 6px; max-height: 65px; overflow-y: auto; }
+        .called-chip { background: linear-gradient(145deg, #2c2c54, #1e1e3a); padding: 5px 12px; border-radius: 25px; font-size: 0.75rem; font-weight: bold; border-left: 2px solid var(--gold); }
+
+        .winner-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 1000; display: none;
+            justify-content: center; align-items: center; flex-direction: column;
+        }
+        .winner-content {
+            background: linear-gradient(135deg, #2e7d32, #1b5e20);
+            border-radius: 40px; padding: 35px; text-align: center;
+            border: 3px solid var(--gold); animation: bounceIn 0.5s ease;
+        }
+        .winner-content h2 { color: var(--gold); margin-bottom: 10px; font-size: 1.8rem; }
+        .winner-content p { font-size: 1.2rem; margin-bottom: 15px; }
+        .winner-content button { background: var(--accent); border: none; padding: 12px 35px; border-radius: 50px; color: white; font-weight: bold; cursor: pointer; }
+
+        @keyframes bounceIn { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.05); } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes numberPop { 0% { transform: scale(1); } 50% { transform: scale(1.3); text-shadow: 0 0 30px var(--gold); } 100% { transform: scale(1); } }
+        .number-pop { animation: numberPop 0.3s ease; }
+        @keyframes confettiFall { 0% { transform: translateY(-100px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
+        .confetti { position: fixed; width: 12px; height: 12px; animation: confettiFall 3s ease forwards; pointer-events: none; z-index: 1001; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>ANTYE</h1>
+        <div class="subtitle">✨ PROFITABLE BINGO ✨</div>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-label">💰 MAIN WALLET</div>
+            <div class="stat-amount" id="mainWallet">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">🎮 PLAY WALLET</div>
+            <div class="stat-amount" id="playWallet">0</div>
+        </div>
+    </div>
+
+    <div class="prize-pool">
+        <div class="prize-label">💎 PRIZE POOL</div>
+        <div class="prize-amount" id="prizePool">0</div>
+        <div class="profit-display" id="profitDisplay">💰 Admin Profit: 0 (10% House Fee)</div>
+    </div>
+
+    <div class="selection-section" id="selectionSection">
+        <div class="selection-title">🎯 SELECT YOUR LUCKY NUMBER (1-600)</div>
+        <div class="number-selector" id="numberSelector"></div>
+        <button class="confirm-btn" id="confirmBtn">✅ CONFIRM & START GAME</button>
+    </div>
+
+    <div class="game-area" id="gameArea">
+        <div class="timer-section">
+            <span class="timer" id="timer">5</span>
+            <div style="font-size: 0.7rem; opacity: 0.7;">seconds until next draw</div>
+        </div>
+
+        <div class="ball-display">
+            <div class="ball-inner" id="currentNum">?</div>
+        </div>
+
+        <div class="current-called" id="currentCalled">
+            <span>—</span>
+        </div>
+
+        <div class="grid-header">
+            <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
+        </div>
+        <div class="bingo-grid" id="bingoGrid"></div>
+
+        <div class="called-section">
+            <div class="called-title">📢 CALLED NUMBERS</div>
+            <div class="called-numbers" id="calledNumbers"></div>
+        </div>
+    </div>
+</div>
+
+<div class="winner-modal" id="winnerModal">
+    <div class="winner-content">
+        <h2>🏆 BINGO! 🏆</h2>
+        <p id="winnerMessage">You won 0 credits!</p>
+        <button id="playAgainBtn">🎮 PLAY AGAIN 🎮</button>
+    </div>
+</div>
+
+<script>
+    const urlParams = new URLSearchParams(location.search);
+    const data = urlParams.get('data');
+    
+    let mainWallet = 0, playWallet = 0, currentStake = 10, selectedNumber = null;
+    let gameActive = false, prizePool = 0, calledNumbers = [], drawnNumbersSet = new Set();
+    let cardNumbers = [], markedCells = [], timer = 5, timerInterval = null;
+    let totalAdminProfit = 0;
+    let totalDraws = 0;
+    
+    // House fee percentage (admin profit)
+    const HOUSE_FEE_PERCENT = 10;
+    
+    if (data) {
+        try {
+            const d = JSON.parse(decodeURIComponent(data));
+            playWallet = d.balance || 100;
+            mainWallet = d.mainBalance || 0;
+            document.getElementById('mainWallet').innerText = mainWallet;
+            document.getElementById('playWallet').innerText = playWallet;
+        } catch(e) { playWallet = 100; }
+    } else { playWallet = 100; }
+    
+    function updateProfitDisplay() {
+        document.getElementById('profitDisplay').innerHTML = `💰 Admin Profit: ${totalAdminProfit} (${HOUSE_FEE_PERCENT}% House Fee)`;
+    }
+    
+    function getLetter(num) {
+        if (num >= 1 && num <= 15) return "B";
+        if (num >= 16 && num <= 30) return "I";
+        if (num >= 31 && num <= 45) return "N";
+        if (num >= 46 && num <= 60) return "G";
+        if (num >= 61 && num <= 75) return "O";
+        return "";
+    }
+    
+    function generateNumberSelector() {
+        const container = document.getElementById('numberSelector');
+        container.innerHTML = '';
+        for (let i = 1; i <= 600; i++) {
+            const numDiv = document.createElement('div');
+            numDiv.className = 'num-option';
+            numDiv.innerText = i;
+            numDiv.onclick = (function(n) {
+                return function() {
+                    document.querySelectorAll('.num-option').forEach(el => el.classList.remove('selected'));
+                    numDiv.classList.add('selected');
+                    selectedNumber = n;
+                };
+            })(i);
+            container.appendChild(numDiv);
+        }
+    }
+    
+    const ranges = [[1,15], [16,30], [31,45], [46,60], [61,75]];
+    
+    function generateCard() {
+        const numbers = [];
+        const usedNumbers = new Set();
+        for (let col = 0; col < 5; col++) {
+            const min = ranges[col][0], max = ranges[col][1];
+            const colNumbers = [];
+            while (colNumbers.length < 5) {
+                let num = Math.floor(Math.random() * (max - min + 1)) + min;
+                if (!colNumbers.includes(num) && !usedNumbers.has(num)) {
+                    colNumbers.push(num);
+                    usedNumbers.add(num);
+                }
+            }
+            colNumbers.sort((a,b) => a - b);
+            for (let row = 0; row < 5; row++) numbers.push(colNumbers[row]);
+        }
+        numbers[12] = 'FREE';
+        return numbers;
+    }
+    
+    function renderCard() {
+        const grid = document.getElementById('bingoGrid');
+        grid.innerHTML = '';
+        markedCells = new Array(25).fill(false);
+        for (let i = 0; i < cardNumbers.length; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.textContent = cardNumbers[i];
+            if (cardNumbers[i] === 'FREE') {
+                cell.classList.add('free');
+                cell.classList.add('marked');
+                markedCells[i] = true;
+            }
+            grid.appendChild(cell);
+        }
+    }
+    
+    function markNumber(number) {
+        for (let i = 0; i < cardNumbers.length; i++) {
+            if (cardNumbers[i] === number && !markedCells[i]) {
+                markedCells[i] = true;
+                const cell = document.querySelector(`#bingoGrid .cell:nth-child(${i + 1})`);
+                if (cell) cell.classList.add('marked');
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    function checkBingo() {
+        for (let row = 0; row < 5; row++) {
+            let rowComplete = true;
+            for (let col = 0; col < 5; col++) {
+                const index = row * 5 + col;
+                if (!markedCells[index] && cardNumbers[index] !== 'FREE') { rowComplete = false; break; }
+            }
+            if (rowComplete) return true;
+        }
+        for (let col = 0; col < 5; col++) {
+            let colComplete = true;
+            for (let row = 0; row < 5; row++) {
+                const index = row * 5 + col;
+                if (!markedCells[index] && cardNumbers[index] !== 'FREE') { colComplete = false; break; }
+            }
+            if (colComplete) return true;
+        }
+        let diag1 = true;
+        for (let i = 0; i < 5; i++) {
+            const index = i * 5 + i;
+            if (!markedCells[index] && cardNumbers[index] !== 'FREE') { diag1 = false; break; }
+        }
+        if (diag1) return true;
+        let diag2 = true;
+        for (let i = 0; i < 5; i++) {
+            const index = i * 5 + (4 - i);
+            if (!markedCells[index] && cardNumbers[index] !== 'FREE') { diag2 = false; break; }
+        }
+        return diag2;
+    }
+    
+    function showConfetti() {
+        for (let i = 0; i < 150; i++) {
+            setTimeout(() => {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.background = `hsl(${Math.random() * 360}, 100%, 55%)`;
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 3000);
+            }, i * 12);
+        }
+    }
+    
+    function showWinner() {
+        gameActive = false;
+        if (timerInterval) clearInterval(timerInterval);
+        const winAmount = prizePool;
+        
+        if (window.Telegram && window.Telegram.WebApp) {
+            window.Telegram.WebApp.sendData(JSON.stringify({ 
+                action: 'win', 
+                winAmount: winAmount, 
+                betAmount: currentStake, 
+                number: selectedNumber,
+                adminProfit: totalAdminProfit
+            }));
+        }
+        
+        document.getElementById('winnerMessage').innerHTML = `🎉 You won ${winAmount} credits! 🎉<br><small>Admin earned: ${totalAdminProfit} (${HOUSE_FEE_PERCENT}% fee)</small>`;
+        document.getElementById('winnerModal').style.display = 'flex';
+        showConfetti();
+    }
+    
+    function drawNumber() {
+        if (!gameActive) return;
+        if (drawnNumbersSet.size >= 75) { gameActive = false; if (timerInterval) clearInterval(timerInterval); return; }
+        let num;
+        do { num = Math.floor(Math.random() * 75) + 1; } while (drawnNumbersSet.has(num));
+        drawnNumbersSet.add(num);
+        calledNumbers.push(num);
+        const letter = getLetter(num);
+        const formattedNumber = `${letter}-${num}`;
+        
+        const currentNumDisplay = document.getElementById('currentNum');
+        currentNumDisplay.textContent = num;
+        currentNumDisplay.classList.add('number-pop');
+        setTimeout(() => currentNumDisplay.classList.remove('number-pop'), 300);
+        
+        const currentCalledSpan = document.querySelector('#currentCalled span');
+        currentCalledSpan.textContent = formattedNumber;
+        currentCalledSpan.classList.add('number-pop');
+        setTimeout(() => currentCalledSpan.classList.remove('number-pop'), 300);
+        
+        const calledContainer = document.getElementById('calledNumbers');
+        calledContainer.innerHTML = calledNumbers.slice(-15).map(n => `<span class="called-chip">${getLetter(n)}-${n}</span>`).join('');
+        
+        markNumber(num);
+        
+        if (playWallet >= currentStake) {
+            playWallet -= currentStake;
+            document.getElementById('playWallet').innerText = playWallet;
+            
+            // Calculate profit: 10% house fee
+            const houseFee = Math.floor(currentStake * HOUSE_FEE_PERCENT / 100);
+            const prizeAddition = currentStake - houseFee;
+            
+            prizePool += prizeAddition;
+            totalAdminProfit += houseFee;
+            totalDraws++;
+            
+            document.getElementById('prizePool').innerText = prizePool;
+            updateProfitDisplay();
+        }
+        
+        if (checkBingo()) showWinner();
+    }
+    
+    function startAutomaticDraw() {
+        if (timerInterval) clearInterval(timerInterval);
+        timer = 5;
+        const timerElement = document.getElementById('timer');
+        timerInterval = setInterval(() => {
+            if (!gameActive) return;
+            timer--;
+            timerElement.innerText = timer;
+            if (timer <= 0) { timer = 5; drawNumber(); }
+        }, 1000);
+    }
+    
+    function startGame() {
+        if (!selectedNumber) { alert('Please select a number first!'); return; }
+        if (playWallet < currentStake) { alert(`Insufficient Play Wallet! Need ${currentStake} credits. Use /transfer to add credits.`); return; }
+        
+        gameActive = true;
+        drawnNumbersSet.clear();
+        calledNumbers = [];
+        prizePool = 0;
+        totalAdminProfit = 0;
+        totalDraws = 0;
+        document.getElementById('prizePool').innerText = '0';
+        document.getElementById('calledNumbers').innerHTML = '';
+        document.getElementById('currentNum').textContent = '?';
+        document.querySelector('#currentCalled span').textContent = '—';
+        updateProfitDisplay();
+        
+        cardNumbers = generateCard();
+        renderCard();
+        
+        document.getElementById('selectionSection').style.display = 'none';
+        document.getElementById('gameArea').style.display = 'block';
+        startAutomaticDraw();
+    }
+    
+    function resetGame() {
+        if (timerInterval) clearInterval(timerInterval);
+        document.getElementById('winnerModal').style.display = 'none';
+        document.getElementById('selectionSection').style.display = 'block';
+        document.getElementById('gameArea').style.display = 'none';
+        selectedNumber = null;
+        gameActive = false;
+        document.querySelectorAll('.num-option').forEach(el => el.classList.remove('selected'));
+    }
+    
+    document.getElementById('confirmBtn').onclick = startGame;
+    document.getElementById('playAgainBtn').onclick = resetGame;
+    
+    generateNumberSelector();
+    updateProfitDisplay();
+    
+    if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.expand();
+        window.Telegram.WebApp.enableClosingConfirmation();
+    }
+</script>
+</body>
+</html>

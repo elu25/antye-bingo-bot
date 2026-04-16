@@ -1,0 +1,10 @@
+node_modules/
+.git/
+*.exe
+*.dll
+*.bat
+*.apk
+*.ipa
+firebase-debug.log
+.DS_Store
+Thumbs.db
